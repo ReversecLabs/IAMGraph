@@ -9,7 +9,7 @@ readme = "README.md"
 python = "^3.9"
 neo4j = "^5.15.0"
 click = "^8.1.7"
-iamspy = {git = "https://github.com/WithSecureLabs/IAMSpy.git"}
+iamspy = {git = "https://github.com/WithSecureLabs/IAMSpy.git", rev = "f48e74b9f21200352ba2283d87b720b0192e0aa5"}
 
 [tool.poetry.scripts]
 iamgraph = "iamgraph.cli:cli"
