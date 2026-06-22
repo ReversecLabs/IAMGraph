@@ -1,10 +1,14 @@
 import click
+import logging
 import os
 
 from iamgraph.analysis import find_assume_role_paths
 from iamgraph.db import Neo4jDB, clear_neo4j
 from iamgraph.graph import model_gaads_to_graph
 from iamgraph.utils import list_files_on_dir, generate_aid_gaad_map, configure_logging
+
+
+logger = logging.getLogger(__name__)
 
 
 @click.group()
@@ -54,17 +58,17 @@ def cli(ctx, db_uri, db_user, verbose):
 def model(ctx, input_dir, clear_db):
     db = ctx.obj['db']
     if clear_db:
-        print('Clearing the contents of the database')
+        click.echo('Clearing the contents of the database')
         clear_neo4j(db)
     if os.path.isfile(input_dir):
         input_files = [input_dir]
     elif os.path.isdir(input_dir) and not (input_files := list_files_on_dir(input_dir)):
-        print(f'Provided input directory {input_dir} is empty')
+        logger.error(f'Provided input directory {input_dir} is empty')
         return
 
-    print(f'Modelling input files from {input_dir} to the graph...')
-    model_gaads_to_graph(db, input_files)
-    print('Modelling ready')
+    click.echo(f'Modelling input files from {input_dir} to the graph...')
+    modelled_gaads = model_gaads_to_graph(db, input_files)
+    click.echo(f'Modelling of {modelled_gaads} input file(s) done')
 
 
 @cli.command(help='Analyse the graph modelled to the database with IAMSpy. Note that '
@@ -85,11 +89,11 @@ def model(ctx, input_dir, clear_db):
 def analyse(ctx, input_dir, processes):
     db = ctx.obj['db']
     if not (aid_gaad_map := generate_aid_gaad_map(input_dir)):
-        print(f'Provided input directory {input_dir} is empty')
+        logger.error(f'Provided input directory {input_dir} is empty or file parsing failed')
         return
-    print('Analysing the graph with IAMSpy to find assume role paths...')
+    click.echo('Analysing the graph with IAMSpy to find assume role paths...')
     find_assume_role_paths(db, aid_gaad_map, processes)
-    print('IAMSpy analysis ready')
+    click.echo('IAMSpy analysis ready')
 
 
 @cli.command(help='Run both model and analyse')
@@ -113,7 +117,7 @@ def analyse(ctx, input_dir, processes):
 def run(input_dir, clear_db, processes):
     model.callback(input_dir=input_dir, clear_db=clear_db)
     analyse.callback(input_dir=input_dir, processes=processes)
-    print('Done! Query the resulting graph with Neo4j browser UI')
+    click.echo('Done! Query the resulting graph with Neo4j browser UI')
 
 
 if __name__ == '__main__':

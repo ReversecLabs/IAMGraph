@@ -13,8 +13,11 @@ def model_gaads_to_graph(db, input_gaads):
     # Parse and collect GAADs to the db
     for input_file in input_gaads:
         with open(input_file, 'r') as f:
-            iam_details = json.load(f)
-
+            try:
+                iam_details = json.load(f)
+            except json.JSONDecodeError as e:
+                logger.error(f'Invalid JSON in {input_file} at line {e.lineno}, col {e.colno}: {e.msg}. Skipping file...')
+                continue
         logger.info(f'Parsing input file: {input_file}')
         parsed_iam_details = parse_gaad(iam_details)
 
@@ -25,9 +28,12 @@ def model_gaads_to_graph(db, input_gaads):
 
         parsed_gaads.append(parsed_iam_details)
 
+    if not parsed_gaads:
+        logger.error('Input file parsing failed')
+        return
     # Trust relationships are created after all in scope IAM principals are collected to the db
     model_trust_relationships(db, parsed_gaads)
-
+    return len(parsed_gaads)
 
 def model_roles(db, parsed_roles):
     CYPHER = '''
