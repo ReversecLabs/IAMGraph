@@ -15,7 +15,11 @@ def generate_aid_gaad_map(input_dir):
     account_id_gaad_location_map = {}
     for input_file in input_gaads:
         with open(input_file, 'r') as f:
-            iam_details = json.load(f)
+            try:
+                iam_details = json.load(f)
+            except json.JSONDecodeError as e:
+                logger.error(f'Invalid JSON in {input_file} at line {e.lineno}, col {e.colno}: {e.msg}')
+                continue
         account_id = iam_details.get('RoleDetailList')[0].get('Arn').split(':')[4]
         account_id_gaad_location_map[int(account_id)] = input_file
     return account_id_gaad_location_map
